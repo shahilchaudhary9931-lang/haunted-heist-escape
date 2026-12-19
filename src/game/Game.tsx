@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Play, Pause, Volume2, VolumeX, Trophy, Coins, ChevronRight, Skull, Shield, Magnet, Zap, Gift, RotateCcw, Home, X, Keyboard, Footprints, Check, Diamond } from 'lucide-react';
-import { act, freshRun, gesture, type Action, type Phase } from './sim/runner';
+import { act, freshRun, gesture, step, type Action, type Phase } from './sim/runner';
 import { GameAudio } from './audio';
 const Scene=lazy(()=>import('./Scene'));
 const SAVE_KEY='haunted-escape-v1';
@@ -11,6 +11,12 @@ export default function Game(){const run=useRef(freshRun());const audio=useRef(n
  useEffect(()=>{setSave(readSave());try{const c=document.createElement('canvas');if(!c.getContext('webgl2')&&!c.getContext('webgl'))setError(true);}catch{setError(true);}return()=>audio.current.dispose();},[]);
  useEffect(()=>{if(ui.phase==='over'&&!saved.current){saved.current=true;setSave(old=>{const next={best:Math.max(old.best,run.current.score),coins:old.coins+run.current.coins};try{localStorage.setItem(SAVE_KEY,JSON.stringify(next));}catch{}return next;});}},[ui.phase]);
  const action=useCallback((a:Action)=>{act(run.current,a);},[]);
+ useEffect(()=>{
+  if(!import.meta.env.DEV)return;
+  const debug={get state(){return structuredClone(run.current);},action:(a:Action)=>act(run.current,a),sim:(seconds:number)=>{for(let i=0;i<Math.ceil(Math.min(600,Math.max(0,seconds))*60);i++)step(run.current,1/60);refresh();}};
+  Object.assign(window,{__game:debug});
+  return()=>{Reflect.deleteProperty(window,'__game');};
+ },[refresh]);
  const skip=useCallback(()=>{if(run.current.phase==='intro'){run.current.phase='running';run.current.time=0;audio.current.lastStep=0;refresh();}},[refresh]);
  const pause=useCallback(()=>{const s=run.current;if(s.phase==='running')s.phase='paused';else if(s.phase==='paused')s.phase='running';refresh();},[refresh]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{const keys:Record<string,Action>={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',Space:'jump',KeyW:'jump',ArrowDown:'slide',KeyS:'slide'};const a=keys[e.code];if(a){e.preventDefault();if(run.current.phase==='intro')skip();else action(a);}if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();}};const hidden=()=>{if(document.hidden&&run.current.phase==='running'){run.current.phase='paused';refresh();}};window.addEventListener('keydown',handler);document.addEventListener('visibilitychange',hidden);return()=>{window.removeEventListener('keydown',handler);document.removeEventListener('visibilitychange',hidden);};},[action,pause,skip,refresh]);
