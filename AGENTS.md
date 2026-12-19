@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- The game is built on three.js with the `3d-game` skill. Before any change to the game, its rendering or its performance, small fixes included, read that skill when it is in your skill list. Why: flicker, freezes and lag in a three.js scene have causes that the obvious fix misses.
+- Keep simulation and collision rules in plain TypeScript under src/game/sim; rendering reads mutable state through one frame stepper. Why: rules remain independently testable without WebGL.
+- Local best score and coin totals use versioned localStorage, as explicitly requested for this standalone game. Why: no accounts or shared data are needed.

@@ -1,23 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+import { createFileRoute } from '@tanstack/react-router';
+import { lazy, Suspense } from 'react';
+const Game = lazy(() => import('../game/Game'));
+export const Route = createFileRoute('/')({
+ ssr: false,
+ head: () => ({meta:[{title:'Haunted Escape: The Midnight Heist'},{name:'description',content:'Steal the relic. Escape Blackthorn Estate. A cinematic 3D endless runner with a ghost on your heels.'},{property:'og:title',content:'Haunted Escape: The Midnight Heist'},{property:'og:description',content:'Three lanes. One way out. Play the original 3D horror endless runner.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
+ component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+function Index(){return <Suspense fallback={<div className="loading-screen">AWAKENING THE ESTATE…</div>}><Game/></Suspense>;}
